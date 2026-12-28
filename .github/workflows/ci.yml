@@ -2,33 +2,144 @@ name: CI
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
   pull_request:
-    branches:
-      - "**"
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{github.workflow}}-${{github.ref}}
+  cancel-in-progress: true
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    name: Test parser
+    runs-on: ${{matrix.os}}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: 18
-      - run: npm install
-      - run: npm test
+      - name: Set up repository
+        uses: actions/checkout@v7
 
-  test_windows:
-    runs-on: windows-2019
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - name: Set up tree-sitter
+        uses: tree-sitter/setup-action/cli@v2
+
+      - name: Run tests
+        uses: tree-sitter/parser-test-action@v3
+
+      - name: Set up examples (capnproto/capnproto)
+        uses: actions/checkout@v7
         with:
-          node-version: 18
-      - run: npm install
-      - run: npm run-script test-windows
+          repository: capnproto/capnproto
+          ref: 9999d41b8a8f928eef6e0acdccd87dfd8339389c
+          path: examples/capnp
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/capnproto-rust)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/capnproto-rust
+          ref: c1b4c3a9814560e92613998a1586c834a3d14b9d
+          path: examples/capnp-rust
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/go-capnproto2)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/go-capnproto2
+          ref: 4837da4d685360bbd58b883e92db8bd78a230262
+          path: examples/capnp-go
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/pycapnp)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/pycapnp
+          ref: b791c61f8204ae84f8cbef61d454f2b7d53b0de2
+          path: examples/capnp-py
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/capnproto-java)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/capnproto-java
+          ref: c2bacd9f17c035e9b14c74592e0a42ac74a75323
+          path: examples/capnp-java
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/ekam)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/ekam
+          ref: 755967bace086d6c1d79efe6261638e959e25c7e
+          path: examples/ekam
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/node-capnp)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/node-capnp
+          ref: 18c54885f44c781eacc2f62dbe32cffc41fe29f5
+          path: examples/capnp-js
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/capnp-ocaml)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/capnp-ocaml
+          ref: 7acfd0a547c490d84fb324a1df9642a8fa1adf7c
+          path: examples/capnp-ocaml
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Set up examples (capnproto/capnproto-dlang)
+        uses: actions/checkout@v7
+        with:
+          repository: capnproto/capnproto-dlang
+          ref: 7a48c3ba4def5487d8d282ec894c07ff30d588be
+          path: examples/capnp-d
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |-
+            *.capnp
+
+      - name: Parse examples
+        uses: tree-sitter/parse-action@v5
+        with:
+          files: |-
+            examples/**/*.capnp
+
+  query:
+    name: Validate queries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up repository
+        uses: actions/checkout@v7
+
+      - name: Set up tree-sitter
+        uses: tree-sitter/setup-action/cli@v2
+
+      - name: Build parser
+        run: tree-sitter build
+
+      - name: Set up ts_query_ls
+        run: curl -fL https://github.com/ribru17/ts_query_ls/releases/latest/download/ts_query_ls-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+
+      - name: Check queries
+        run: ./ts_query_ls check -f queries/
