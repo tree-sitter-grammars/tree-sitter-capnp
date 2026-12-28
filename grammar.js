@@ -6,9 +6,6 @@
  * @see {@link https://capnproto.org/language.html|official syntax spec}
  */
 
-/* eslint-disable arrow-parens */
-/* eslint-disable camelcase */
-/* eslint-disable-next-line spaced-comment */
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
@@ -75,7 +72,7 @@ const annotation_targets = [
   ...builtin_types,
 ];
 
-module.exports = grammar({
+export default grammar({
   name: 'capnp',
 
   extras: $ => [
