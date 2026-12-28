@@ -13,10 +13,12 @@
   (union)
 ] @indent
 
-((struct_shorthand (property)) @aligned_indent
+((struct_shorthand
+  (property)) @aligned_indent
   (#set! "delimiter" "()"))
 
-((const_list (const_value)) @aligned_indent
+((const_list
+  (const_value)) @aligned_indent
   (#set! "delimiter" "[]"))
 
 [
@@ -24,9 +26,15 @@
   ")"
 ] @indent_end
 
-[ "{" "}" ] @branch
+[
+  "{"
+  "}"
+] @branch
 
-[ "(" ")" ] @branch
+[
+  "("
+  ")"
+] @branch
 
 [
   (ERROR)
